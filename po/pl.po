@@ -1,0 +1,113 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pl\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Not selected"
+msgstr "Nie wybrano"
+
+msgid "Add restriction"
+msgstr "Dodaj ograniczenie"
+
+msgid "Edit"
+msgstr "Edytuj"
+
+msgid "Delete"
+msgstr "Usuń"
+
+msgid "No left turn"
+msgstr "Zakaz skrętu w lewo"
+
+msgid "No right turn"
+msgstr "Zakaz skrętu w prawo"
+
+msgid "No straight on"
+msgstr "Zakaz jazdy prosto"
+
+msgid "No U-turn"
+msgstr "Zakaz zawracania"
+
+msgid "Only left turn"
+msgstr "Nakaz skrętu w lewo"
+
+msgid "Only right turn"
+msgstr "Nakaz skrętu w prawo"
+
+msgid "Only straight on"
+msgstr "Nakaz jazdy prosto"
+
+msgid "Turn restriction editor"
+msgstr "Edytor ograniczeń skrętu"
+
+msgid "Open turn restriction editor"
+msgstr "Otwórz edytor ograniczeń skrętu"
+
+msgid "Existing restrictions"
+msgstr "Istniejące ograniczenia"
+
+msgid "Incoming road"
+msgstr "Droga wjazdowa"
+
+msgid "Outgoing road"
+msgstr "Droga wyjazdowa"
+
+msgid "Restriction type"
+msgstr "Rodzaj ograniczenia"
+
+msgid "Close"
+msgstr "Zamknij"
+
+msgid "Select an incoming and outgoing road on the diagram."
+msgstr "Wybierz wjazd i wyjazd na schemacie."
+
+msgid "Road"
+msgstr "Droga"
+
+msgid "The data layer is no longer available."
+msgstr "Warstwa danych nie jest już dostępna."
+
+msgid "Cannot delete the restriction because it is a member of another relation."
+msgstr "Nie można usunąć ograniczenia, ponieważ jest członkiem innej relacji."
+
+msgid "Delete the selected restriction?"
+msgstr "Usunąć wybrane ograniczenie?"
+
+msgid "Delete restriction"
+msgstr "Usuń ograniczenie"
+
+msgid "Incoming: {0}"
+msgstr "Wjazd: {0}"
+
+msgid "Outgoing: {0}"
+msgstr "Wyjazd: {0}"
+
+msgid "The data or selected directions are no longer available for editing."
+msgstr "Dane lub wybrane kierunki nie są już dostępne do edycji."
+
+msgid "The same road arm can only be selected for a no U-turn restriction."
+msgstr "To samo ramię można wybrać tylko dla zakazu zawracania."
+
+msgid "An existing restriction does not uniquely identify the arm of the road being split. Check it before splitting."
+msgstr "Istniejące ograniczenie nie określa jednoznacznie ramienia dzielonej drogi. Sprawdź je przed podziałem."
+
+msgid "Cannot split the road at this node."
+msgstr "Nie można podzielić drogi w tym węźle."
+
+msgid "Cannot safely split the road. Download the missing members of its relations."
+msgstr "Nie można bezpiecznie podzielić drogi. Pobierz brakujące elementy jej relacji."
+
+msgid "Add turn restriction"
+msgstr "Dodaj ograniczenie skrętu"
+
+msgid "The data is no longer available for editing."
+msgstr "Dane nie są już dostępne do edycji."
+
+msgid "The roads must end at the node and allow travel in the selected direction. Split the road at the node if necessary."
+msgstr "Drogi muszą kończyć się w węźle i pozwalać na przejazd w wybranym kierunku. W razie potrzeby podziel drogę w węźle."
+
+msgid "The same incoming and outgoing road is only supported for a no U-turn restriction."
+msgstr "Ta sama droga wjazdowa i wyjazdowa jest obsługiwana tylko dla zakazu zawracania."
+
+msgid "This restriction already exists in the downloaded data."
+msgstr "Takie ograniczenie już istnieje w pobranych danych."

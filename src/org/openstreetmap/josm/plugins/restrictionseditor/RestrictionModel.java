@@ -1,5 +1,7 @@
 package org.openstreetmap.josm.plugins.restrictionseditor;
 
+import static org.openstreetmap.josm.tools.I18n.tr;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -47,10 +49,10 @@ final class RestrictionModel {
         if (data.isLocked() || !via.isUsable() || via.getDataSet() != data || from == null || to == null
                 || from.way.getDataSet() != data || to.way.getDataSet() != data
                 || !canTravel(from, via, true) || !canTravel(to, via, false)) {
-            throw new IllegalArgumentException("Dane lub wybrane kierunki nie są już dostępne do edycji.");
+            throw new IllegalArgumentException(tr("The data or selected directions are no longer available for editing."));
         }
         if (from.equals(to) && !"no_u_turn".equals(type)) {
-            throw new IllegalArgumentException("To samo ramię można wybrać tylko dla zakazu zawracania.");
+            throw new IllegalArgumentException(tr("The same road arm can only be selected for a no U-turn restriction."));
         }
         List<Command> commands = new ArrayList<>();
         Map<Way, Way> newSegments = new LinkedHashMap<>();
@@ -67,19 +69,19 @@ final class RestrictionModel {
                             ("from".equals(member.getRole()) || "to".equals(member.getRole()))
                                     && way.equals(member.getMember()));
                     if (atJunction && usesWay) {
-                        throw new IllegalArgumentException("Istniejące ograniczenie nie określa jednoznacznie ramienia dzielonej drogi. Sprawdź je przed podziałem.");
+                        throw new IllegalArgumentException(tr("An existing restriction does not uniquely identify the arm of the road being split. Check it before splitting."));
                     }
                 }
                 List<List<Node>> chunks = SplitWayCommand.buildSplitChunks(way, Collections.singletonList(via));
                 if (chunks == null || chunks.size() != 2) {
-                    throw new IllegalArgumentException("Nie można podzielić drogi w tym węźle.");
+                    throw new IllegalArgumentException(tr("Cannot split the road at this node."));
                 }
                 SplitWayCommand split = SplitWayCommand.splitWay(way, chunks, data.getSelected(),
                         SplitWayCommand.Strategy.keepFirstChunk(), SplitWayCommand.WhenRelationOrderUncertain.ABORT)
                         .orElseThrow(() -> new IllegalArgumentException(
-                                "Nie można bezpiecznie podzielić drogi. Pobierz brakujące elementy jej relacji."));
+                                tr("Cannot safely split the road. Download the missing members of its relations.")));
                 if (split.getNewWays().size() != 1 || !split.executeCommand()) {
-                    throw new IllegalArgumentException("Nie można podzielić drogi w tym węźle.");
+                    throw new IllegalArgumentException(tr("Cannot split the road at this node."));
                 }
                 commands.add(split);
                 newSegments.put(way, split.getNewWays().get(0));
@@ -94,7 +96,7 @@ final class RestrictionModel {
                 if (commands.get(index) instanceof SplitWayCommand) commands.get(index).undoCommand();
             }
         }
-        return new SequenceCommand("Dodaj ograniczenie skrętu", commands);
+        return new SequenceCommand(tr("Add turn restriction"), commands);
     }
 
     static List<Way> roads(Node via) {
@@ -158,16 +160,16 @@ final class RestrictionModel {
     static String validate(DataSet data, Node via, Way from, Way to, String type) {
         if (data.isLocked() || via.getDataSet() != data || !via.isUsable()
                 || from == null || to == null || from.getDataSet() != data || to.getDataSet() != data) {
-            return "Dane nie są już dostępne do edycji.";
+            return tr("The data is no longer available for editing.");
         }
         if (!canTravel(from, via, true) || !canTravel(to, via, false)) {
-            return "Drogi muszą kończyć się w węźle i pozwalać na przejazd w wybranym kierunku. W razie potrzeby podziel drogę w węźle.";
+            return tr("The roads must end at the node and allow travel in the selected direction. Split the road at the node if necessary.");
         }
         if (from.equals(to) && !"no_u_turn".equals(type)) {
-            return "Ta sama droga wjazdowa i wyjazdowa jest obsługiwana tylko dla zakazu zawracania.";
+            return tr("The same incoming and outgoing road is only supported for a no U-turn restriction.");
         }
         if (duplicate(via, from, to, type)) {
-            return "Takie ograniczenie już istnieje w pobranych danych.";
+            return tr("This restriction already exists in the downloaded data.");
         }
         return null;
     }

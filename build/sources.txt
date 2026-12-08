@@ -1,3 +1,0 @@
-src/org/openstreetmap/josm/plugins/restrictionseditor/RestrictionsEditorPlugin.java
-src/org/openstreetmap/josm/plugins/restrictionseditor/RestrictionModel.java
-src/org/openstreetmap/josm/plugins/restrictionseditor/RestrictionDialog.java

@@ -1,4 +1,0 @@
-test/org/openstreetmap/josm/plugins/restrictionseditor/RestrictionModelTest.java
-test/org/openstreetmap/josm/plugins/restrictionseditor/RestrictionListTest.java
-test/org/openstreetmap/josm/plugins/restrictionseditor/RestrictionsEditorActionTest.java
-test/org/openstreetmap/josm/plugins/restrictionseditor/RestrictionDialogTest.java

@@ -13,5 +13,5 @@ fi
 mkdir -p build/classes dist
 find src -name '*.java' -print > build/sources.txt
 javac --release 11 -encoding UTF-8 -cp "$JOSM_JAR" -d build/classes @build/sources.txt
-jar cfm dist/restrictionseditor.jar manifest.mf -C build/classes .
+jar cfm dist/restrictionseditor.jar manifest.mf -C build/classes . -C resources .
 printf 'Built dist/restrictionseditor.jar\n'

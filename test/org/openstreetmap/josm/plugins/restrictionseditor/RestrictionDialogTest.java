@@ -5,6 +5,7 @@ import java.awt.Container;
 import java.awt.Graphics2D;
 import java.awt.Window;
 import java.awt.image.BufferedImage;
+import java.io.File;
 import java.util.Arrays;
 import javax.swing.JComboBox;
 import javax.swing.JButton;
@@ -21,6 +22,7 @@ import org.openstreetmap.josm.data.osm.Node;
 import org.openstreetmap.josm.data.osm.Relation;
 import org.openstreetmap.josm.data.osm.Way;
 import org.openstreetmap.josm.spi.preferences.Config;
+import org.openstreetmap.josm.tools.I18n;
 
 public final class RestrictionDialogTest {
     private static int comboCount(Container container) {
@@ -108,6 +110,9 @@ public final class RestrictionDialogTest {
 
     public static void main(String[] args) throws Exception {
         try {
+            I18n.init();
+            I18n.set(args.length == 0 ? "en" : args[0]);
+            I18n.addTexts(new File("dist/restrictionseditor.jar"));
             runTests();
         } catch (Throwable failure) {
             failure.printStackTrace();
@@ -134,12 +139,14 @@ public final class RestrictionDialogTest {
             try {
                 dialog.setModal(false);
                 dialog.setVisible(true);
+                if (!I18n.tr("Turn restriction editor").equals(dialog.getTitle()))
+                    throw new AssertionError("Dialog title must use the selected language");
                 if (comboCount(dialog) != 1) throw new AssertionError("Only restriction type should be a menu");
                 JComboBox<?> kinds = combo(dialog);
                 checkIcons(kinds);
                 JButton from = button(dialog, "from-" + first.getUniqueId());
                 JButton to = button(dialog, "to-" + second.getUniqueId());
-                JButton add = command(dialog, "Dodaj ograniczenie");
+                JButton add = command(dialog, I18n.tr("Add restriction"));
                 if (from == null || to == null || button(dialog, "to-" + first.getUniqueId()) != null)
                     throw new AssertionError("Expected valid directional arrows only");
                 if (!from.isShowing() || !to.isShowing() || from.getWidth() != 32 || to.getWidth() != 32)
@@ -220,7 +227,7 @@ public final class RestrictionDialogTest {
                 before.doClick();
                 after.doClick();
                 combo(splitDialog).setSelectedIndex(6);
-                JButton addSplit = command(splitDialog, "Dodaj ograniczenie");
+                JButton addSplit = command(splitDialog, I18n.tr("Add restriction"));
                 boolean[] popup = {false};
                 Timer timer = new Timer(250, event -> {
                     for (Window window : Window.getWindows()) {

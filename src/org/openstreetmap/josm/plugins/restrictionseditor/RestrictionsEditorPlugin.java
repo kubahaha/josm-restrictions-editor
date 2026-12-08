@@ -1,5 +1,7 @@
 package org.openstreetmap.josm.plugins.restrictionseditor;
 
+import static org.openstreetmap.josm.tools.I18n.tr;
+
 import java.awt.event.ActionEvent;
 import java.util.Collection;
 import org.openstreetmap.josm.actions.JosmAction;
@@ -19,7 +21,7 @@ public class RestrictionsEditorPlugin extends Plugin {
 
     static class OpenEditorAction extends JosmAction {
         OpenEditorAction() {
-            super("Edytor ograniczeń skrętu", "presets/vehicle/restriction/turn_restrictions/no_u_turn", "Otwórz edytor ograniczeń skrętu",
+            super(tr("Turn restriction editor"), "presets/vehicle/restriction/turn_restrictions/no_u_turn", tr("Open turn restriction editor"),
                     null, true, "restrictionseditor", true);
             updateEnabledState();
         }

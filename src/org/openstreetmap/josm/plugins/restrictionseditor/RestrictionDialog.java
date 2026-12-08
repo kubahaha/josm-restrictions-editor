@@ -1,5 +1,7 @@
 package org.openstreetmap.josm.plugins.restrictionseditor;
 
+import static org.openstreetmap.josm.tools.I18n.tr;
+
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -47,21 +49,21 @@ final class RestrictionDialog extends JDialog {
     private final List<Way> roads;
     private RestrictionModel.Arm from;
     private RestrictionModel.Arm to;
-    private final JLabel fromLabel = new JLabel("Nie wybrano");
-    private final JLabel toLabel = new JLabel("Nie wybrano");
-    private final JButton add = new JButton("Dodaj ograniczenie");
+    private final JLabel fromLabel = new JLabel(tr("Not selected"));
+    private final JLabel toLabel = new JLabel(tr("Not selected"));
+    private final JButton add = new JButton(tr("Add restriction"));
     private final DefaultListModel<Relation> restrictions = new DefaultListModel<>();
     private final JList<Relation> restrictionList = new JList<>(restrictions);
-    private final JButton edit = new JButton("Edytuj");
-    private final JButton delete = new JButton("Usuń");
+    private final JButton edit = new JButton(tr("Edit"));
+    private final JButton delete = new JButton(tr("Delete"));
     private final JComboBox<Kind> kind = new JComboBox<>(new Kind[] {
-        new Kind("Zakaz skrętu w lewo", "no_left_turn"),
-        new Kind("Zakaz skrętu w prawo", "no_right_turn"),
-        new Kind("Zakaz jazdy prosto", "no_straight_on"),
-        new Kind("Zakaz zawracania", "no_u_turn"),
-        new Kind("Nakaz skrętu w lewo", "only_left_turn"),
-        new Kind("Nakaz skrętu w prawo", "only_right_turn"),
-        new Kind("Nakaz jazdy prosto", "only_straight_on")
+        new Kind(tr("No left turn"), "no_left_turn"),
+        new Kind(tr("No right turn"), "no_right_turn"),
+        new Kind(tr("No straight on"), "no_straight_on"),
+        new Kind(tr("No U-turn"), "no_u_turn"),
+        new Kind(tr("Only left turn"), "only_left_turn"),
+        new Kind(tr("Only right turn"), "only_right_turn"),
+        new Kind(tr("Only straight on"), "only_straight_on")
     });
     private final Diagram diagram;
     private boolean disposed;
@@ -85,7 +87,7 @@ final class RestrictionDialog extends JDialog {
     };
 
     RestrictionDialog(DataSet data, Node via) {
-        super(MainApplication.getMainFrame(), "Edytor ograniczeń skrętu", false);
+        super(MainApplication.getMainFrame(), tr("Turn restriction editor"), false);
         this.data = data;
         this.via = via;
         this.roads = RestrictionModel.roads(via);
@@ -124,22 +126,22 @@ final class RestrictionDialog extends JDialog {
         existingActions.add(delete);
         JPanel existing = new JPanel(new BorderLayout(0, 6));
         existing.setBorder(BorderFactory.createEmptyBorder(10, 8, 8, 10));
-        existing.add(new JLabel("Istniejące ograniczenia"), BorderLayout.NORTH);
+        existing.add(new JLabel(tr("Existing restrictions")), BorderLayout.NORTH);
         existing.add(new JScrollPane(restrictionList), BorderLayout.CENTER);
         existing.add(existingActions, BorderLayout.SOUTH);
         existing.setPreferredSize(new Dimension(310, 340));
         refreshRestrictions();
         JPanel fields = new JPanel(new GridLayout(3, 2, 8, 8));
-        fields.add(new JLabel("Droga wjazdowa"));
+        fields.add(new JLabel(tr("Incoming road")));
         fields.add(fromLabel);
-        fields.add(new JLabel("Droga wyjazdowa"));
+        fields.add(new JLabel(tr("Outgoing road")));
         fields.add(toLabel);
-        fields.add(new JLabel("Rodzaj ograniczenia"));
+        fields.add(new JLabel(tr("Restriction type")));
         fields.add(kind);
         JPanel buttons = new JPanel();
         add.setEnabled(false);
         add.addActionListener(event -> addRestriction());
-        JButton close = new JButton("Zamknij");
+        JButton close = new JButton(tr("Close"));
         close.addActionListener(event -> dispose());
         buttons.add(add);
         buttons.add(close);
@@ -156,7 +158,7 @@ final class RestrictionDialog extends JDialog {
 
     private void addRestriction() {
         if (from == null || to == null) {
-            JOptionPane.showMessageDialog(this, "Wybierz wjazd i wyjazd na schemacie.");
+            JOptionPane.showMessageDialog(this, tr("Select an incoming and outgoing road on the diagram."));
             return;
         }
         Kind selected = (Kind) kind.getSelectedItem();
@@ -170,8 +172,8 @@ final class RestrictionDialog extends JDialog {
     private void refreshDiagram() {
         from = null;
         to = null;
-        fromLabel.setText("Nie wybrano");
-        toLabel.setText("Nie wybrano");
+        fromLabel.setText(tr("Not selected"));
+        toLabel.setText(tr("Not selected"));
         add.setEnabled(false);
         roads.clear();
         if (via.getDataSet() == data && via.isUsable()) roads.addAll(RestrictionModel.roads(via));
@@ -206,7 +208,7 @@ final class RestrictionDialog extends JDialog {
     private String restrictionRoadName(Way way) {
         String name = way.get("name");
         if (name == null) name = way.get("highway");
-        return (name == null ? "Droga" : name) + " (" + way.getUniqueId() + ")";
+        return (name == null ? tr("Road") : name) + " (" + way.getUniqueId() + ")";
     }
 
     private void refreshRestrictions() {
@@ -235,17 +237,17 @@ final class RestrictionDialog extends JDialog {
                 return;
             }
         }
-        JOptionPane.showMessageDialog(this, "Warstwa danych nie jest już dostępna.");
+        JOptionPane.showMessageDialog(this, tr("The data layer is no longer available."));
     }
 
     private void deleteRestriction() {
         Relation relation = restrictionList.getSelectedValue();
         if (relation == null || relation.getDataSet() != data || !relation.isUsable() || data.isLocked()) return;
         if (relation.getReferrers().stream().anyMatch(primitive -> !primitive.isDeleted())) {
-            JOptionPane.showMessageDialog(this, "Nie można usunąć ograniczenia, ponieważ jest członkiem innej relacji.");
+            JOptionPane.showMessageDialog(this, tr("Cannot delete the restriction because it is a member of another relation."));
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(this, "Usunąć wybrane ograniczenie?", "Usuń ograniczenie",
+        int answer = JOptionPane.showConfirmDialog(this, tr("Delete the selected restriction?"), tr("Delete restriction"),
                 JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (answer == JOptionPane.YES_OPTION && relation.getDataSet() == data && relation.isUsable()
                 && !data.isLocked() && relation.getReferrers().stream().noneMatch(primitive -> !primitive.isDeleted())) {
@@ -354,11 +356,11 @@ final class RestrictionDialog extends JDialog {
             ArrowButton(RestrictionModel.Arm arm, boolean incoming) {
                 this.arm = arm;
                 this.incoming = incoming;
-                String action = incoming ? "Wjazd: " : "Wyjazd: ";
+                String action = incoming ? tr("Incoming: {0}", roadName(arm.way)) : tr("Outgoing: {0}", roadName(arm.way));
                 String suffix = RestrictionModel.endpoint(arm.way, via) ? "" : (arm.side < 0 ? "-before" : "-after");
                 setName((incoming ? "from-" : "to-") + arm.way.getUniqueId() + suffix);
-                setToolTipText(action + roadName(arm.way));
-                getAccessibleContext().setAccessibleName(action + roadName(arm.way));
+                setToolTipText(action);
+                getAccessibleContext().setAccessibleName(action);
                 setIcon(new DirectionIcon(arm, incoming));
                 setMargin(new java.awt.Insets(0, 0, 0, 0));
                 addActionListener(event -> selectRoad(arm, incoming));
