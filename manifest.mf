@@ -1,7 +1,7 @@
 Manifest-Version: 1.0
 Plugin-Class: org.openstreetmap.josm.plugins.restrictionseditor.RestrictionsEditorPlugin
 Plugin-Mainversion: 19613
-Plugin-Version: 1.0.0
+Plugin-Version: 1.1.0
 Plugin-Canloadatruntime: true
 Plugin-Minimum-Java-Version: 11
 Plugin-Description: Editor for turn restrictions at junctions
