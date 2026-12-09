@@ -45,7 +45,31 @@ final class RestrictionModel {
         return direction == 0 || (incoming ? arm.side == -1 : arm.side == 1) == (direction == 1);
     }
 
-    static Command prepare(DataSet data, Node via, Arm from, Arm to, String type) {
+    static String turnType(Node via, Arm from, Arm to) {
+        if (from.equals(to) || !via.isLatLonKnown()) return null;
+        int fromPosition = from.way.getNodes().indexOf(via) + from.side;
+        int toPosition = to.way.getNodes().indexOf(via) + to.side;
+        if (fromPosition < 0 || fromPosition >= from.way.getNodesCount()
+                || toPosition < 0 || toPosition >= to.way.getNodesCount()) return null;
+        Node fromNode = from.way.getNode(fromPosition);
+        Node toNode = to.way.getNode(toPosition);
+        if (!fromNode.isLatLonKnown() || !toNode.isLatLonKnown()) return null;
+        double longitudeScale = Math.cos(Math.toRadians(via.lat()));
+        double fromEast = (fromNode.lon() - via.lon()) * longitudeScale;
+        double fromNorth = fromNode.lat() - via.lat();
+        double toEast = (toNode.lon() - via.lon()) * longitudeScale;
+        double toNorth = toNode.lat() - via.lat();
+        double length = Math.hypot(fromEast, fromNorth) * Math.hypot(toEast, toNorth);
+        if (length == 0) return null;
+        double dot = (fromEast * toEast + fromNorth * toNorth) / length;
+        double cross = (fromEast * toNorth - fromNorth * toEast) / length;
+        if (dot <= -Math.sqrt(0.5)) return "no_straight_on";
+        if (dot >= Math.sqrt(0.5)) return "no_u_turn";
+        if (Math.abs(cross) < 0.000001) return null;
+        return cross < 0 ? "no_left_turn" : "no_right_turn";
+    }
+
+    static SequenceCommand prepare(DataSet data, Node via, Arm from, Arm to, String type) {
         if (data.isLocked() || !via.isUsable() || via.getDataSet() != data || from == null || to == null
                 || from.way.getDataSet() != data || to.way.getDataSet() != data
                 || !canTravel(from, via, true) || !canTravel(to, via, false)) {
@@ -121,6 +145,38 @@ final class RestrictionModel {
         }
         relations.sort((first, second) -> Long.compare(first.getUniqueId(), second.getUniqueId()));
         return relations;
+    }
+
+    static List<Relation> restrictions(Node via, Arm from, Arm to) {
+        List<Relation> matches = new ArrayList<>();
+        if (from == null || to == null || !endpoint(from.way, via) || !endpoint(to.way, via)) return matches;
+        if ((via.equals(from.way.firstNode()) ? 1 : -1) != from.side
+                || (via.equals(to.way.firstNode()) ? 1 : -1) != to.side) return matches;
+        for (Relation relation : restrictions(via)) {
+            if (relation.getMembersCount() != 3) continue;
+            int fromCount = 0, toCount = 0, viaCount = 0;
+            for (RelationMember member : relation.getMembers()) {
+                if ("from".equals(member.getRole()) && from.way.equals(member.getMember())) fromCount++;
+                if ("to".equals(member.getRole()) && to.way.equals(member.getMember())) toCount++;
+                if ("via".equals(member.getRole()) && via.equals(member.getMember())) viaCount++;
+            }
+            if (fromCount == 1 && toCount == 1 && viaCount == 1) matches.add(relation);
+        }
+        return matches;
+    }
+
+    static List<Relation> relatedRestrictions(Node via, Arm from, Arm to) {
+        List<Relation> matches = new ArrayList<>();
+        if (from == null || to == null) return matches;
+        for (Relation relation : restrictions(via)) {
+            boolean hasFrom = false, hasTo = false;
+            for (RelationMember member : relation.getMembers()) {
+                hasFrom |= "from".equals(member.getRole()) && from.way.equals(member.getMember());
+                hasTo |= "to".equals(member.getRole()) && to.way.equals(member.getMember());
+            }
+            if (hasFrom && hasTo) matches.add(relation);
+        }
+        return matches;
     }
 
     static boolean endpoint(Way way, Node via) {

@@ -1,0 +1,3 @@
+- The project is a Java plugin for JOSM.
+- Build with `sh build.sh` and test with `sh test.sh`; set `JOSM_JAR` if needed.
+- Preserve correct OSM restriction relation semantics and JOSM undo support.

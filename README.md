@@ -8,15 +8,13 @@ Wtyczka do tworzenia relacji zakazów i nakazów skrętu oraz zakazu zawracania 
 2. W otwartym JOSM przejdź do **Ustawienia → Wtyczki**, znajdź `restrictionseditor`, zaznacz wtyczkę i zatwierdź ustawienia. Wtyczka zostanie wczytana bez restartu.
 3. Pobierz dane skrzyżowania i zaznacz dokładnie jeden wspólny węzeł dróg.
 4. Wybierz **Narzędzia → Edytor ograniczeń skrętu**. Akcję można także dodać do paska narzędzi przez jego ustawienia. Jest dostępna po zaznaczeniu pojedynczego węzła łączącego co najmniej dwie drogi na edytowalnej warstwie.
-5. Kliknij niebieską strzałkę wjazdu i pomarańczową strzałkę wyjazdu na schemacie. Wybierz rodzaj ograniczenia i kliknij **Dodaj ograniczenie**. W razie potrzeby wybrane drogi zostaną podzielone w węźle przy użyciu mechanizmu JOSM. Podział i dodanie relacji można cofnąć razem w JOSM.
+5. Wybierz drogę wjazdową numerowanym przyciskiem na schemacie. Kliknij znak zakazu przy wybranej drodze wyjazdowej albo przycisk zakazu zawracania obok środka skrzyżowania. W razie potrzeby wybrane drogi zostaną podzielone w węźle przy użyciu mechanizmu JOSM. Podział i dodanie relacji można cofnąć razem w JOSM.
 
-![Animacja przedstawiająca edycję ograniczeń skrętu na skrzyżowaniu w JOSM](./demo.gif)
+Schemat pokazuje kierunki pierwszych odcinków dróg wychodzących z węzła. Przyciski uwzględniają kierunek ruchu; po najechaniu pojawia się nazwa drogi. Wybrany wjazd jest podświetlony na niebiesko, a jego identyfikator prowadzi do strony drogi w OpenStreetMap, jeśli droga została już wysłana. Po wyborze wjazdu istniejące ograniczenia są pokazane kolorowymi znakami, a możliwe nowe ograniczenia czarno-białymi. Kliknięcie istniejącego ograniczenia usuwa relację bez dodatkowego potwierdzenia; można to cofnąć w JOSM. Przycisk zawracania pojawia się po wybraniu wjazdu i jest dostępny, gdy wybranym ramieniem można również wyjechać.
 
-Schemat pokazuje kierunki pierwszych odcinków dróg wychodzących z węzła. Dostępne strzałki uwzględniają kierunek ruchu; po najechaniu na strzałkę pojawia się nazwa drogi. Wybrane drogi są podświetlone: niebieska oznacza wjazd, pomarańczowa wyjazd, a fioletowa oba kierunki.
+Rodzaj nowego zakazu skrętu jest wyznaczany z geometrii pierwszych odcinków. Aby zmienić propozycję, kliknij nieaktywny znak prawym przyciskiem i wybierz właściwy rodzaj; następnie kliknij znak, aby dodać ograniczenie. Sam wybór rodzaju nie zmienia danych. Istniejące nakazy są oznaczone własnymi znakami. Kliknięcie prawym przyciskiem aktywnego znaku pozwala otworzyć standardowy edytor relacji JOSM. Przy kilku ograniczeniach dla jednego przejazdu przed usunięciem należy wybrać relację. Warunki i inne tagi są widoczne w podpowiedzi.
 
-Lista rodzajów ograniczeń pokazuje odpowiadające im znaki. Nakaz oznacza, że z wybranej drogi wjazdowej dozwolony jest tylko wybrany wyjazd.
-
-Lista obok schematu pokazuje pobrane relacje ograniczeń z wybranym węzłem jako `via`. Po zaznaczeniu relacji przycisk **Edytuj** otwiera standardowy edytor relacji JOSM, a **Usuń** usuwa ją po potwierdzeniu. Zmiany można cofnąć w JOSM. Usuwanie relacji będącej członkiem innej relacji jest zablokowane.
+Relacje, których nie można jednoznacznie przypisać do ramion, są oznaczone znakiem zapytania; kliknięcie otwiera edytor relacji zamiast usuwać dane. Usuwanie relacji będącej członkiem innej relacji jest zablokowane.
 
 Jeśli starsza wersja wtyczki jest już załadowana, samo zastąpienie jej pliku JAR nie podmieni kodu w działającym JOSM. Aby użyć nowej wersji, uruchom JOSM ponownie.
 
@@ -48,6 +46,6 @@ Pliki `en.lang` i `pl.lang` muszą być generowane razem. Gotowe zasoby są doł
 
 - Nowe ograniczenia mają jeden węzeł `via`. Nie są obsługiwane drogi zamknięte ani drogi przechodzące przez ten sam węzeł wielokrotnie. Gdy nie można bezpiecznie określić zmian istniejących relacji, podział jest przerywany; może być konieczne pobranie danych lub ręczne poprawienie relacji.
 - Kierunek `oneway` jest uwzględniany, ale inne ograniczenia dostępu, warunki czasowe i wyjątki dla pojazdów nie są interpretowane.
-- Rodzaj manewru wybiera użytkownik; wtyczka nie wyznacza go z geometrii. Sprawdź zgodność z oznakowaniem i istniejącymi relacjami, zwłaszcza gdy nie wszystkie dane zostały pobrane.
-- Wczytane identyczne ograniczenia są wykrywane. Lista obejmuje ograniczenia z wybranym węzłem w roli `via`, a nie ograniczenia z drogą `via`.
+- Rodzaj manewru jest szacowany na podstawie geometrii przy węźle i może wymagać poprawienia, zwłaszcza na nietypowych skrzyżowaniach. Sprawdź zgodność z oznakowaniem i istniejącymi relacjami, zwłaszcza gdy nie wszystkie dane zostały pobrane.
+- Schemat pokazuje pobrane ograniczenia z wybranym węzłem `via` i rozpoznawalnymi drogami `from` i `to`, nie ograniczenia z drogą `via`. Wyświetlenie nakazu przy dozwolonym wyjeździe nie oznacza osobnych zakazów przy pozostałych wyjazdach.
 - Przed wysłaniem zmian uruchom walidator JOSM i sprawdź relację.

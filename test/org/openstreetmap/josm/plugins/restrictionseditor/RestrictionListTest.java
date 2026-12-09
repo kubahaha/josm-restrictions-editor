@@ -7,7 +7,6 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.Arrays;
 import javax.swing.JButton;
-import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -128,13 +127,11 @@ public final class RestrictionListTest {
             RestrictionDialog dialog = new RestrictionDialog(data, via);
             try {
                 dialog.setVisible(true);
-                JList<?> list = (JList<?>) find(dialog, "existing-restrictions");
-                JButton edit = (JButton) find(dialog, "edit-restriction");
-                JButton delete = (JButton) find(dialog, "delete-restriction");
-                check(list.getModel().getSize() == 1 && !edit.isEnabled() && !delete.isEnabled(), "initial list");
-                list.setSelectedIndex(0);
-                check(edit.isEnabled() && delete.isEnabled(), "selected actions enabled");
-                edit.doClick();
+                check(find(dialog, "existing-restrictions") == null, "restriction list removed");
+                ((JButton) find(dialog, "from-" + from.getUniqueId())).doClick();
+                JButton ban = (JButton) find(dialog, "ban-" + to.getUniqueId());
+                check(Boolean.TRUE.equals(ban.getClientProperty("restriction-active")), "existing relation shown");
+                ((javax.swing.JMenuItem) ban.getComponentPopupMenu().getComponent(0)).doClick();
                 RelationDialogManager manager = RelationDialogManager.getRelationDialogManager();
                 check(manager.isOpenInEditor(layer, restriction), "opens JOSM relation editor");
                 RelationEditor editor = manager.getEditorForRelation(layer, restriction);
@@ -151,26 +148,24 @@ public final class RestrictionListTest {
                 check(restriction.hasTag("restriction", "no_left_turn"), "undo relation edit");
                 UndoRedoHandler.getInstance().redo();
                 check(restriction.hasTag("restriction", "only_right_turn"), "redo relation edit");
-                check(list.getModel().getSize() == 1 && list.getSelectedValue() == restriction, "edited relation remains selected");
+                ban = (JButton) find(dialog, "ban-" + to.getUniqueId());
+                check(Boolean.TRUE.equals(ban.getClientProperty("restriction-active")), "edited relation remains visible");
                 check(restriction.hasTag("except", "bus"), "editing preserves other tags");
-                answerDialog(JOptionPane.NO_OPTION);
-                delete.doClick();
-                check(!restriction.isDeleted() && list.getModel().getSize() == 1, "cancel deletion");
-                answerDialog(JOptionPane.YES_OPTION);
-                delete.doClick();
-                check(restriction.isDeleted() && list.getModel().getSize() == 0, "delete relation");
+                ban.doClick();
+                check(restriction.isDeleted(), "delete relation");
                 check(!from.isDeleted() && !to.isDeleted(), "delete preserves roads");
                 UndoRedoHandler.getInstance().undo();
-                check(!restriction.isDeleted() && list.getModel().getSize() == 1, "undo deletion");
+                check(!restriction.isDeleted() && Boolean.TRUE.equals(((JButton) find(dialog, "ban-" + to.getUniqueId()))
+                    .getClientProperty("restriction-active")), "undo deletion");
                 UndoRedoHandler.getInstance().redo();
-                check(restriction.isDeleted() && list.getModel().getSize() == 0, "redo deletion");
+                check(restriction.isDeleted() && Boolean.FALSE.equals(((JButton) find(dialog, "ban-" + to.getUniqueId()))
+                    .getClientProperty("restriction-active")), "redo deletion");
                 UndoRedoHandler.getInstance().undo();
                 Relation parent = new Relation();
                 parent.addMember(new RelationMember("", restriction));
                 data.addPrimitive(parent);
-                list.setSelectedIndex(0);
                 answerDialog(JOptionPane.OK_OPTION);
-                delete.doClick();
+                ((JButton) find(dialog, "ban-" + to.getUniqueId())).doClick();
                 check(!restriction.isDeleted() && parent.getMembersCount() == 1, "referenced relation is protected");
             } finally {
                 dialog.dispose();
@@ -184,17 +179,18 @@ public final class RestrictionListTest {
         SwingUtilities.invokeAndWait(() -> {
             externalDialog[0] = new RestrictionDialog(data, via);
             externalDialog[0].setVisible(true);
+            ((JButton) find(externalDialog[0], "from-" + from.getUniqueId())).doClick();
             data.addPrimitive(extra);
             data.addPrimitive(other);
         });
         SwingUtilities.invokeAndWait(() -> {
-            JList<?> list = (JList<?>) find(externalDialog[0], "existing-restrictions");
-            check(list.getModel().getSize() == 2, "external addition and via role filtering");
+            JButton ban = (JButton) find(externalDialog[0], "ban-" + to.getUniqueId());
+            check(ban.getComponentPopupMenu().getComponentCount() == 2, "external addition and via role filtering");
             extra.put("type", "route");
         });
         SwingUtilities.invokeAndWait(() -> {
-            JList<?> list = (JList<?>) find(externalDialog[0], "existing-restrictions");
-            check(list.getModel().getSize() == 1, "external tag changes refresh list");
+            JButton ban = (JButton) find(externalDialog[0], "ban-" + to.getUniqueId());
+            check(ban.getComponentPopupMenu().getComponentCount() == 1, "external tag changes refresh diagram");
             MainApplication.getLayerManager().removeLayer(layer);
         });
         SwingUtilities.invokeAndWait(() -> {

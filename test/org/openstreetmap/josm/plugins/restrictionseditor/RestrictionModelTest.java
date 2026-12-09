@@ -41,6 +41,11 @@ public final class RestrictionModelTest {
         to.setNodes(Arrays.asList(via, north));
         to.put("highway", "residential");
         DataSet data = new DataSet(via, west, north, from, to);
+        RestrictionModel.Arm westArm = new RestrictionModel.Arm(from, -1);
+        RestrictionModel.Arm northArm = new RestrictionModel.Arm(to, 1);
+        check("no_left_turn".equals(RestrictionModel.turnType(via, westArm, northArm)), "left turn geometry");
+        check("no_right_turn".equals(RestrictionModel.turnType(via, northArm, westArm)), "right turn geometry");
+        check(RestrictionModel.turnType(via, westArm, westArm) == null, "same arm is not a turn");
         check(RestrictionModel.roads(via).size() == 2, "connected roads");
         check(RestrictionModel.canTravel(from, via, true), "oneway incoming");
         check(!RestrictionModel.canTravel(from, via, false), "oneway cannot leave");
@@ -57,6 +62,14 @@ public final class RestrictionModelTest {
         command.executeCommand();
         check(RestrictionModel.duplicate(via, from, to, "no_left_turn"), "duplicate detection");
         check(RestrictionModel.restrictions(via).contains(relation), "existing restriction listed");
+        check(RestrictionModel.restrictions(via, westArm, northArm).contains(relation), "restriction matches arms");
+        check(RestrictionModel.restrictions(via, northArm, westArm).isEmpty(), "restriction is directional");
+        Relation ambiguousMatch = RestrictionModel.create(via, from, to, "no_left_turn");
+        ambiguousMatch.addMember(new RelationMember("to", from));
+        data.addPrimitive(ambiguousMatch);
+        check(!RestrictionModel.restrictions(via, westArm, northArm).contains(ambiguousMatch),
+            "multiple members are not assigned to a single button");
+        data.removePrimitive(ambiguousMatch);
         command.undoCommand();
         check(!RestrictionModel.restrictions(via).contains(relation), "undone restriction not listed");
         check(!RestrictionModel.duplicate(via, from, to, "no_left_turn"), "undo");
@@ -84,6 +97,40 @@ public final class RestrictionModelTest {
         check(unsplit.getNodesCount() == 3 && route.getMembersCount() == 1, "split undo");
         RestrictionModel.Arm before = new RestrictionModel.Arm(unsplit, -1);
         RestrictionModel.Arm after = new RestrictionModel.Arm(unsplit, 1);
+        Node eastForGeometry = new Node(new LatLon(52, 21.001));
+        Way straightWay = new Way();
+        straightWay.setNodes(Arrays.asList(via, eastForGeometry));
+        check("no_straight_on".equals(RestrictionModel.turnType(via, westArm,
+            new RestrictionModel.Arm(straightWay, 1))), "straight turn geometry");
+        Way overlappingWay = new Way();
+        overlappingWay.setNodes(Arrays.asList(via, west));
+        check("no_u_turn".equals(RestrictionModel.turnType(via, westArm, new RestrictionModel.Arm(overlappingWay, 1))),
+            "u-turn between overlapping arms");
+        Node outgoingNode = new Node(new LatLon(52.0003, 20.999));
+        Way outgoing = new Way();
+        outgoing.put("highway", "residential");
+        outgoing.put("oneway", "yes");
+        outgoing.setNodes(Arrays.asList(via, outgoingNode));
+        data.addPrimitive(outgoingNode);
+        data.addPrimitive(outgoing);
+        RestrictionModel.Arm outgoingArm = new RestrictionModel.Arm(outgoing, 1);
+        check("no_u_turn".equals(RestrictionModel.turnType(via, westArm, outgoingArm)),
+            "u-turn from incoming to outgoing carriageway");
+        Node mirroredNode = new Node(new LatLon(51.9997, 20.999));
+        Way mirrored = new Way();
+        mirrored.setNodes(Arrays.asList(via, mirroredNode));
+        check("no_u_turn".equals(RestrictionModel.turnType(via, westArm, new RestrictionModel.Arm(mirrored, 1))),
+            "u-turn on either side of incoming carriageway");
+        Command carriagewayUturn = RestrictionModel.prepare(data, via, westArm, outgoingArm, "no_u_turn");
+        check(carriagewayUturn.executeCommand(), "execute carriageway u-turn");
+        Relation carriagewayRelation = data.getRelations().stream()
+            .filter(item -> item.hasTag("restriction", "no_u_turn") && !item.isDeleted())
+            .findFirst().orElseThrow(() -> new AssertionError("carriageway u-turn relation"));
+        check(carriagewayRelation.getMember(0).getMember().equals(from)
+            && carriagewayRelation.getMember(1).getMember().equals(via)
+            && carriagewayRelation.getMember(2).getMember().equals(outgoing), "carriageway u-turn members");
+        carriagewayUturn.undoCommand();
+        check(carriagewayRelation.getDataSet() == null, "undo carriageway u-turn");
         unsplit.put("oneway", "yes");
         check(RestrictionModel.canTravel(before, via, true) && !RestrictionModel.canTravel(before, via, false)
             && !RestrictionModel.canTravel(after, via, true) && RestrictionModel.canTravel(after, via, false),

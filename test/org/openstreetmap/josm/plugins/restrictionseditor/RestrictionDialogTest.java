@@ -2,18 +2,10 @@ package org.openstreetmap.josm.plugins.restrictionseditor;
 
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.Graphics2D;
-import java.awt.Window;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Arrays;
-import javax.swing.JComboBox;
 import javax.swing.JButton;
-import javax.swing.Icon;
-import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import org.openstreetmap.josm.data.Preferences;
 import org.openstreetmap.josm.data.UndoRedoHandler;
 import org.openstreetmap.josm.data.coor.LatLon;
@@ -25,59 +17,6 @@ import org.openstreetmap.josm.spi.preferences.Config;
 import org.openstreetmap.josm.tools.I18n;
 
 public final class RestrictionDialogTest {
-    private static int comboCount(Container container) {
-        int count = 0;
-        for (Component component : container.getComponents()) {
-            if (component instanceof JComboBox) count++;
-            if (component instanceof Container) count += comboCount((Container) component);
-        }
-        return count;
-    }
-
-    private static JComboBox<?> combo(Container container) {
-        for (Component component : container.getComponents()) {
-            if (component instanceof JComboBox) return (JComboBox<?>) component;
-            if (component instanceof Container) {
-                JComboBox<?> found = combo((Container) component);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T> void checkIcons(JComboBox<T> combo) {
-        if (combo.getItemCount() != 7) throw new AssertionError("Expected four prohibitions and three mandatory turns");
-        JList<T> list = new JList<>();
-        for (int index = 0; index < combo.getItemCount(); index++) {
-            Component rendered = combo.getRenderer().getListCellRendererComponent(list, combo.getItemAt(index), index, false, false);
-            if (!(rendered instanceof JLabel) || ((JLabel) rendered).getIcon() == null
-                    || ((JLabel) rendered).getIcon().getIconWidth() <= 0
-                    || !((JLabel) rendered).getText().equals(combo.getItemAt(index).toString()))
-                throw new AssertionError("Every restriction must display its label and icon");
-            Icon icon = ((JLabel) rendered).getIcon();
-            BufferedImage image = new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
-            Graphics2D graphics = image.createGraphics();
-            icon.paintIcon(null, graphics, 0, 0);
-            graphics.dispose();
-            boolean expectedColor = false;
-            for (int x = 0; x < image.getWidth(); x++) {
-                for (int y = 0; y < image.getHeight(); y++) {
-                    int pixel = image.getRGB(x, y);
-                    int red = (pixel >> 16) & 255;
-                    int green = (pixel >> 8) & 255;
-                    int blue = pixel & 255;
-                    if ((pixel >>> 24) > 128 && (index < 4
-                            ? red > 130 && red > green * 1.5 && red > blue * 1.5
-                            : blue > 80 && blue > red * 1.5 && blue > green * 1.2)) expectedColor = true;
-                }
-            }
-            if (!expectedColor) throw new AssertionError("Incorrect sign color for " + combo.getItemAt(index));
-        }
-        Component selected = combo.getRenderer().getListCellRendererComponent(list, combo.getItemAt(combo.getSelectedIndex()), -1, false, false);
-        if (!(selected instanceof JLabel) || ((JLabel) selected).getIcon() == null)
-            throw new AssertionError("Selected restriction must display its icon");
-    }
-
     private static JButton button(Container container, String name) {
         for (Component component : container.getComponents()) {
             if (component instanceof JButton && name.equals(component.getName())) return (JButton) component;
@@ -89,23 +28,13 @@ public final class RestrictionDialogTest {
         return null;
     }
 
-    private static boolean containsText(Container container, String text) {
-        for (Component component : container.getComponents()) {
-            if (component instanceof JLabel && ((JLabel) component).getText().contains(text)) return true;
-            if (component instanceof Container && containsText((Container) component, text)) return true;
-        }
-        return false;
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
     }
 
-    private static JButton command(Container container, String text) {
-        for (Component component : container.getComponents()) {
-            if (component instanceof JButton && text.equals(((JButton) component).getText())) return (JButton) component;
-            if (component instanceof Container) {
-                JButton found = command((Container) component, text);
-                if (found != null) return found;
-            }
-        }
-        return null;
+    private static Relation activeRelation(DataSet data) {
+        return data.getRelations().stream().filter(relation -> !relation.isDeleted()).findFirst()
+                .orElseThrow(() -> new AssertionError("Missing restriction"));
     }
 
     public static void main(String[] args) throws Exception {
@@ -113,7 +42,8 @@ public final class RestrictionDialogTest {
             I18n.init();
             I18n.set(args.length == 0 ? "en" : args[0]);
             I18n.addTexts(new File("dist/restrictionseditor.jar"));
-            runTests();
+            Config.setPreferencesInstance(new Preferences());
+            SwingUtilities.invokeAndWait(RestrictionDialogTest::runTests);
         } catch (Throwable failure) {
             failure.printStackTrace();
             System.exit(1);
@@ -121,11 +51,11 @@ public final class RestrictionDialogTest {
         System.exit(0);
     }
 
-    private static void runTests() throws Exception {
-        Config.setPreferencesInstance(new Preferences());
+    private static void runTests() {
         Node via = new Node(new LatLon(52, 21));
         Node west = new Node(new LatLon(52, 20.999));
         Node north = new Node(new LatLon(52.001, 21));
+        Node east = new Node(new LatLon(52, 21.001));
         Way first = new Way();
         first.setNodes(Arrays.asList(west, via));
         first.put("highway", "residential");
@@ -133,136 +63,150 @@ public final class RestrictionDialogTest {
         Way second = new Way();
         second.setNodes(Arrays.asList(via, north));
         second.put("highway", "residential");
-        DataSet data = new DataSet(via, west, north, first, second);
-        SwingUtilities.invokeAndWait(() -> {
-            RestrictionDialog dialog = new RestrictionDialog(data, via);
-            try {
-                dialog.setModal(false);
-                dialog.setVisible(true);
-                if (!I18n.tr("Turn restriction editor").equals(dialog.getTitle()))
-                    throw new AssertionError("Dialog title must use the selected language");
-                if (comboCount(dialog) != 1) throw new AssertionError("Only restriction type should be a menu");
-                JComboBox<?> kinds = combo(dialog);
-                checkIcons(kinds);
-                JButton from = button(dialog, "from-" + first.getUniqueId());
-                JButton to = button(dialog, "to-" + second.getUniqueId());
-                JButton add = command(dialog, I18n.tr("Add restriction"));
-                if (from == null || to == null || button(dialog, "to-" + first.getUniqueId()) != null)
-                    throw new AssertionError("Expected valid directional arrows only");
-                if (!from.isShowing() || !to.isShowing() || from.getWidth() != 32 || to.getWidth() != 32)
-                    throw new AssertionError("Arrow controls must be visible and laid out");
-                if (add == null || add.isEnabled()) throw new AssertionError("Selection should initially be empty");
-                from.doClick();
-                if (add.isEnabled()) throw new AssertionError("Both roads must be selected");
-                to.doClick();
-                if (!add.isEnabled() || !containsText(dialog, "(" + first.getUniqueId() + ")")
-                        || !containsText(dialog, "(" + second.getUniqueId() + ")"))
-                    throw new AssertionError("Arrow clicks must select the roads");
-                boolean[] unexpectedDialog = {false};
-                Timer timer = new Timer(250, event -> {
-                    for (Window window : Window.getWindows()) {
-                        if (window != dialog && window.isShowing()) {
-                            unexpectedDialog[0] = true;
-                            window.dispose();
-                        }
-                    }
-                });
-                timer.start();
-                try {
-                    add.doClick();
-                } finally {
-                    timer.stop();
-                }
-                if (unexpectedDialog[0] || data.getRelations().size() != 1)
-                    throw new AssertionError("Adding a restriction must not show a confirmation");
+        Way third = new Way();
+        third.setNodes(Arrays.asList(via, east));
+        third.put("highway", "residential");
+        DataSet data = new DataSet(via, west, north, east, first, second, third);
+        RestrictionDialog dialog = new RestrictionDialog(data, via);
+        try {
+            dialog.setVisible(true);
+            check(I18n.tr("Turn restriction editor").equals(dialog.getTitle()), "translated title");
+            JButton from = button(dialog, "from-" + first.getUniqueId());
+            JButton uturn = button(dialog, "add-u-turn");
+            check(from != null && from.isShowing() && from.getWidth() == 44, "incoming road button");
+            check(button(dialog, "ban-" + second.getUniqueId()) == null && !uturn.isVisible(), "initial state");
+            from.doClick();
+            check(uturn.isVisible(), "u-turn shown after selection");
+            JButton ban = button(dialog, "ban-" + second.getUniqueId());
+            check(ban != null && ban.isShowing() && ban.getIcon() != null, "outgoing restriction button");
+            check(button(dialog, "ban-" + first.getUniqueId()) == null && !uturn.isEnabled(), "oneway u-turn unavailable");
+            ban.doClick();
+            Relation relation = activeRelation(data);
+            check(relation.hasTag("restriction", "no_left_turn") && relation.getMember(0).getMember().equals(first)
+                    && relation.getMember(1).getMember().equals(via) && relation.getMember(2).getMember().equals(second),
+                    "direct turn restriction");
+            check(button(dialog, "ban-" + second.getUniqueId()) != null, "selection remains after command");
+                JButton straight = button(dialog, "ban-" + third.getUniqueId());
+                check(straight.getToolTipText().contains(I18n.tr("No straight on")), "geometry suggests straight restriction");
+                check(straight.getComponentPopupMenu() != null, "manual restriction type menu available");
+                ((javax.swing.JMenuItem) straight.getComponentPopupMenu().getComponent(1)).doClick();
+                straight = button(dialog, "ban-" + third.getUniqueId());
+                check(straight.getToolTipText().contains(I18n.tr("No right turn")), "manual selection updates suggestion");
+                check(data.getRelations().stream().filter(item -> !item.isDeleted()).count() == 1,
+                        "choosing a type does not modify data");
+                button(dialog, "from-" + second.getUniqueId()).doClick();
+                check(!button(dialog, "ban-" + third.getUniqueId()).getToolTipText().contains(I18n.tr("No right turn")),
+                    "manual selection is specific to the incoming road");
+                button(dialog, "from-" + first.getUniqueId()).doClick();
+                check(button(dialog, "ban-" + third.getUniqueId()).getToolTipText().contains(I18n.tr("No right turn")),
+                    "manual selection is restored for the original incoming road");
+                button(dialog, "ban-" + third.getUniqueId()).doClick();
+                check(data.getRelations().stream().filter(item -> !item.isDeleted()).count() == 2
+                    && data.getRelations().stream().anyMatch(item -> item.hasTag("restriction", "no_right_turn")
+                        && item.getMember(0).getMember().equals(first)
+                        && item.getMember(2).getMember().equals(third)), "multiple restrictions from one selection");
                 UndoRedoHandler.getInstance().undo();
-                if (data.getRelations().stream().anyMatch(relation -> !relation.isDeleted()))
-                    throw new AssertionError("Undo must remove the restriction");
-                JButton otherFrom = button(dialog, "from-" + second.getUniqueId());
-                otherFrom.doClick();
-                if (containsText(dialog, "(" + first.getUniqueId() + ")"))
-                    throw new AssertionError("Selecting another arrow must replace the incoming road");
-                String[] mandatory = {"only_left_turn", "only_right_turn", "only_straight_on"};
-                for (int index = 0; index < mandatory.length; index++) {
-                    kinds.setSelectedIndex(index + 4);
-                    button(dialog, "from-" + first.getUniqueId()).doClick();
-                    button(dialog, "to-" + second.getUniqueId()).doClick();
-                    add.doClick();
-                    Relation relation = data.getRelations().stream().filter(item -> !item.isDeleted())
-                            .findFirst().orElseThrow(() -> new AssertionError("Missing mandatory restriction"));
-                    if (!relation.hasTag("type", "restriction") || !relation.hasTag("restriction", mandatory[index])
-                            || !relation.getMember(0).getMember().equals(first)
-                            || !relation.getMember(1).getMember().equals(via)
-                            || !relation.getMember(2).getMember().equals(second)
-                            || !RestrictionModel.duplicate(via, first, second, mandatory[index]))
-                        throw new AssertionError("Mandatory restriction tags and members");
-                    UndoRedoHandler.getInstance().undo();
-                    if (RestrictionModel.duplicate(via, first, second, mandatory[index]))
-                        throw new AssertionError("Undo must remove mandatory restriction");
-                    UndoRedoHandler.getInstance().redo();
-                    if (!RestrictionModel.duplicate(via, first, second, mandatory[index]))
-                        throw new AssertionError("Redo must restore mandatory restriction");
-                    UndoRedoHandler.getInstance().undo();
-                }
-                BufferedImage image = new BufferedImage(dialog.getWidth(), dialog.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                dialog.paint(image.getGraphics());
-            } finally {
-                dialog.dispose();
-            }
-            Node splitVia = new Node(new LatLon(52, 21));
-            Node splitWest = new Node(new LatLon(52, 20.999));
-            Node splitNorth = new Node(new LatLon(52.001, 21));
-            Way continuous = new Way();
-            continuous.put("highway", "residential");
-            continuous.setNodes(Arrays.asList(splitWest, splitVia, splitNorth));
-            DataSet junction = new DataSet(splitVia, splitWest, splitNorth, continuous);
-            RestrictionDialog splitDialog = new RestrictionDialog(junction, splitVia);
-            try {
-                splitDialog.setModal(false);
-                splitDialog.setVisible(true);
-                JButton before = button(splitDialog, "from-" + continuous.getUniqueId() + "-before");
-                JButton after = button(splitDialog, "to-" + continuous.getUniqueId() + "-after");
-                if (before == null || after == null || junction.getWays().size() != 1)
-                    throw new AssertionError("Both unsplit arms must be selectable without modifying data");
-                before.doClick();
-                after.doClick();
-                combo(splitDialog).setSelectedIndex(6);
-                JButton addSplit = command(splitDialog, I18n.tr("Add restriction"));
-                boolean[] popup = {false};
-                Timer timer = new Timer(250, event -> {
-                    for (Window window : Window.getWindows()) {
-                        if (window != splitDialog && window.isShowing()) {
-                            popup[0] = true;
-                            window.dispose();
-                        }
-                    }
-                });
-                timer.start();
-                try {
-                    addSplit.doClick();
-                } finally {
-                    timer.stop();
-                }
-                if (popup[0] || junction.getWays().size() != 2 || junction.getRelations().size() != 1)
-                    throw new AssertionError("Adding must split the road and create a relation");
-                if (!junction.getRelations().iterator().next().hasTag("restriction", "only_straight_on"))
-                    throw new AssertionError("Split restriction must preserve the selected mandatory turn");
-                if (addSplit.isEnabled() || button(splitDialog, "from-" + continuous.getUniqueId()) == null)
-                    throw new AssertionError("Diagram must refresh and clear selection after split");
+            UndoRedoHandler.getInstance().undo();
+            check(data.getRelations().stream().noneMatch(item -> !item.isDeleted()), "undo restriction");
+            UndoRedoHandler.getInstance().redo();
+            check(activeRelation(data).hasTag("restriction", "no_left_turn"), "redo restriction");
+            UndoRedoHandler.getInstance().undo();
+            button(dialog, "from-" + second.getUniqueId()).doClick();
+            check(uturn.isEnabled(), "two-way u-turn available");
+            uturn.doClick();
+            relation = activeRelation(data);
+            check(relation.hasTag("restriction", "no_u_turn") && relation.getMember(0).getMember().equals(second)
+                    && relation.getMember(2).getMember().equals(second), "u-turn members");
+            UndoRedoHandler.getInstance().undo();
+            check(data.getRelations().stream().noneMatch(item -> !item.isDeleted()), "undo u-turn");
+        } finally {
+            dialog.dispose();
+        }
+
+        Node merge = new Node(new LatLon(52, 21));
+        Node incomingNode = new Node(new LatLon(52, 20.999));
+        Node outgoingNode = new Node(new LatLon(52.0003, 20.999));
+        Node continuationNode = new Node(new LatLon(52, 21.001));
+        Way incoming = new Way();
+        incoming.put("highway", "primary");
+        incoming.put("oneway", "yes");
+        incoming.setNodes(Arrays.asList(incomingNode, merge));
+        Way outgoing = new Way();
+        outgoing.put("highway", "primary");
+        outgoing.put("oneway", "yes");
+        outgoing.setNodes(Arrays.asList(merge, outgoingNode));
+        Way continuation = new Way();
+        continuation.put("highway", "primary");
+        continuation.setNodes(Arrays.asList(merge, continuationNode));
+        DataSet mergeData = new DataSet(merge, incomingNode, outgoingNode, continuationNode,
+                incoming, outgoing, continuation);
+        RestrictionDialog mergeDialog = new RestrictionDialog(mergeData, merge);
+        try {
+            mergeDialog.setVisible(true);
+            button(mergeDialog, "from-" + incoming.getUniqueId()).doClick();
+            JButton carriagewayBan = button(mergeDialog, "ban-" + outgoing.getUniqueId());
+            check(carriagewayBan != null && carriagewayBan.getIcon() != null, "carriageway u-turn button");
+            check(carriagewayBan.getToolTipText().contains(I18n.tr("No U-turn")), "u-turn tooltip");
+            carriagewayBan.doClick();
+            Relation relation = activeRelation(mergeData);
+            check(relation.hasTag("restriction", "no_u_turn")
+                    && relation.getMember(0).getMember().equals(incoming)
+                    && relation.getMember(1).getMember().equals(merge)
+                    && relation.getMember(2).getMember().equals(outgoing), "carriageway u-turn relation");
+            UndoRedoHandler.getInstance().undo();
+            check(mergeData.getRelations().stream().noneMatch(item -> !item.isDeleted()), "undo carriageway u-turn");
+            UndoRedoHandler.getInstance().redo();
+            check(activeRelation(mergeData).hasTag("restriction", "no_u_turn"), "redo carriageway u-turn");
+            UndoRedoHandler.getInstance().undo();
+        } finally {
+            mergeDialog.dispose();
+        }
+
+        Node splitVia = new Node(new LatLon(52, 21));
+        Node splitWest = new Node(new LatLon(52, 20.999));
+        Node splitEast = new Node(new LatLon(52, 21.001));
+        Way continuous = new Way();
+        continuous.put("highway", "residential");
+        continuous.setNodes(Arrays.asList(splitWest, splitVia, splitEast));
+        DataSet junction = new DataSet(splitVia, splitWest, splitEast, continuous);
+        RestrictionDialog splitDialog = new RestrictionDialog(junction, splitVia);
+        try {
+            splitDialog.setVisible(true);
+            button(splitDialog, "from-" + continuous.getUniqueId() + "-before").doClick();
+            JButton ban = button(splitDialog, "ban-" + continuous.getUniqueId() + "-after");
+            check(ban != null && junction.getWays().size() == 1, "unsplit arms selectable");
+            ((javax.swing.JMenuItem) ban.getComponentPopupMenu().getComponent(1)).doClick();
+            ban = button(splitDialog, "ban-" + continuous.getUniqueId() + "-after");
+            ban.doClick();
+            Relation relation = activeRelation(junction);
+            check(junction.getWays().size() == 2 && relation.hasTag("restriction", "no_right_turn")
+                    && !relation.getMember(0).getMember().equals(relation.getMember(2).getMember()), "split restriction");
+                check(button(splitDialog, "ban-" + relation.getMember(2).getWay().getUniqueId()) != null,
+                    "incoming selection remains after split");
+            UndoRedoHandler.getInstance().undo();
+            check(junction.getWays().size() == 1 && continuous.getNodesCount() == 3 && junction.getRelations().isEmpty(),
+                    "one undo restores split and restriction");
+            check(button(splitDialog, "from-" + continuous.getUniqueId() + "-before") != null, "diagram refreshes on undo");
+            UndoRedoHandler.getInstance().redo();
+            check(junction.getWays().size() == 2 && activeRelation(junction).hasTag("restriction", "no_right_turn"),
+                    "redo restores split and restriction");
+            UndoRedoHandler.getInstance().undo();
+            button(splitDialog, "from-" + continuous.getUniqueId() + "-before").doClick();
+            button(splitDialog, "add-u-turn").doClick();
+            relation = activeRelation(junction);
+            check(junction.getWays().size() == 2 && relation.hasTag("restriction", "no_u_turn")
+                    && relation.getMember(0).getMember().equals(relation.getMember(2).getMember()), "split u-turn");
+            UndoRedoHandler.getInstance().undo();
+            check(junction.getWays().size() == 1 && junction.getRelations().isEmpty(), "undo split u-turn");
+                button(splitDialog, "from-" + continuous.getUniqueId() + "-after").doClick();
+                button(splitDialog, "ban-" + continuous.getUniqueId() + "-before").doClick();
+                relation = activeRelation(junction);
+                check(!relation.getMember(0).getWay().equals(continuous)
+                    && button(splitDialog, "ban-" + continuous.getUniqueId()) != null,
+                    "incoming selection follows new split segment");
                 UndoRedoHandler.getInstance().undo();
-                if (junction.getWays().size() != 1 || continuous.getNodesCount() != 3 || !junction.getRelations().isEmpty())
-                    throw new AssertionError("One undo must restore the road and remove the restriction");
-                if (button(splitDialog, "from-" + continuous.getUniqueId() + "-before") == null
-                        || button(splitDialog, "to-" + continuous.getUniqueId() + "-after") == null)
-                    throw new AssertionError("Undo must refresh the diagram");
-                UndoRedoHandler.getInstance().redo();
-                if (junction.getWays().size() != 2 || junction.getRelations().size() != 1)
-                    throw new AssertionError("One redo must restore split and restriction");
-                if (button(splitDialog, "from-" + continuous.getUniqueId()) == null)
-                    throw new AssertionError("Redo must refresh the diagram");
-            } finally {
-                splitDialog.dispose();
-            }
-        });
+        } finally {
+            splitDialog.dispose();
+        }
     }
 }
