@@ -16,6 +16,8 @@ Rodzaj nowego zakazu skrętu jest wyznaczany z geometrii pierwszych odcinków. A
 
 Relacje, których nie można jednoznacznie przypisać do ramion, są oznaczone znakiem zapytania; kliknięcie otwiera edytor relacji zamiast usuwać dane. Usuwanie relacji będącej członkiem innej relacji jest zablokowane.
 
+![](./demo.gif)
+
 Jeśli starsza wersja wtyczki jest już załadowana, samo zastąpienie jej pliku JAR nie podmieni kodu w działającym JOSM. Aby użyć nowej wersji, uruchom JOSM ponownie.
 
 ## Budowanie i testy
