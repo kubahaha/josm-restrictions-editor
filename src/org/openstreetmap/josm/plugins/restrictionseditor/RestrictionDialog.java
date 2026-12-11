@@ -179,6 +179,10 @@ final class RestrictionDialog extends JDialog {
     private void deleteRestriction(Relation relation, RestrictionModel.Arm incoming, RestrictionModel.Arm outgoing) {
         if (relation == null || relation.getDataSet() != data || !relation.isUsable() || data.isLocked()) return;
         if (!RestrictionModel.restrictions(via, incoming, outgoing).contains(relation)) return;
+        if (hasException(relation)) {
+            editRestriction(relation);
+            return;
+        }
         if (relation.getReferrers().stream().anyMatch(primitive -> !primitive.isDeleted())) {
             JOptionPane.showMessageDialog(this, tr("Cannot delete the restriction because it is a member of another relation."));
             return;
@@ -206,9 +210,15 @@ final class RestrictionDialog extends JDialog {
         } else if (matches.size() == 1) {
             deleteRestriction(matches.get(0), incoming, to);
         } else {
-            Relation relation = chooseRestriction(matches, tr("Delete restriction"));
+            Relation relation = chooseRestriction(matches, matches.stream().anyMatch(this::hasException)
+                    ? tr("Existing restrictions") : tr("Delete restriction"));
             if (relation != null) deleteRestriction(relation, incoming, to);
         }
+    }
+
+    private boolean hasException(Relation relation) {
+        String exceptions = relation.get("except");
+        return exceptions != null && !exceptions.trim().isEmpty();
     }
 
     private Relation chooseRestriction(List<Relation> relations, String action) {
@@ -228,14 +238,13 @@ final class RestrictionDialog extends JDialog {
         List<Relation> related = RestrictionModel.relatedRestrictions(via, from, target);
         boolean ambiguous = related.size() != matches.size();
         boolean active = !related.isEmpty();
-        boolean hasException = related.stream().anyMatch(relation -> {
-            String exceptions = relation.get("except");
-            return exceptions != null && !exceptions.trim().isEmpty();
-        });
+        boolean hasException = related.stream().anyMatch(this::hasException);
         button.putClientProperty("restriction-active", active);
         button.putClientProperty("restriction-exception", hasException);
         String displayType = active ? related.get(0).get("restriction") : type;
-        String description = (ambiguous ? tr("Edit") : active ? tr("Delete restriction") : tr("Add restriction")) + ": " + destination;
+        String description = (ambiguous || (related.size() == 1 && hasException) ? tr("Edit")
+            : active && hasException ? tr("Existing restrictions")
+            : active ? tr("Delete restriction") : tr("Add restriction")) + ": " + destination;
         button.setIcon(null);
         button.setText("");
         for (Kind candidate : kinds) {
@@ -247,8 +256,9 @@ final class RestrictionDialog extends JDialog {
             }
         }
         if (button.getIcon() == null) button.setText("?");
+        button.setFont(button.getFont().deriveFont(java.awt.Font.BOLD, 20f));
         if (hasException) {
-            button.setText(button.getText() + "!");
+            button.setText(button.getText() + "i");
             button.setIconTextGap(0);
             description += " - " + tr("Exception present. Right-click to edit the relation.");
         }

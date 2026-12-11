@@ -151,6 +151,11 @@ public final class RestrictionToggleTest {
                 check(Boolean.TRUE.equals(ban.getClientProperty("restriction-exception")) && "!".equals(ban.getText())
                     && ban.getToolTipText().contains(I18n.tr("Exception present. Right-click to edit the relation.")),
                     "exception has a visible marker and editor hint");
+                check(ban.getFont().isBold() && ban.getFont().getSize2D() >= 20f,
+                    "exception marker uses a large bold font");
+                check(ban.getIcon().getIconWidth() + ban.getFontMetrics(ban.getFont()).stringWidth(ban.getText())
+                    <= ban.getWidth() - ban.getInsets().left - ban.getInsets().right,
+                    "exception marker and icon fit inside the button");
                 check(ban.getWidth() == 44 && ban.getHeight() == 44 && ban.getIcon().getIconWidth() >= 24,
                     "restriction button and icon are large enough");
                 check(!ban.getBounds().intersects(button(dialog[0], "from-" + to.getUniqueId()).getBounds())
@@ -158,6 +163,7 @@ public final class RestrictionToggleTest {
                     "road and u-turn buttons do not overlap");
                 check(hasColor(ban.getIcon()), "active restriction icon is colored");
                 check(ban.getComponentPopupMenu() != null, "relation editor remains available");
+                restriction.remove("except");
                 ban.doClick();
                 check(restriction.isDeleted() && !from.isDeleted() && !to.isDeleted(), "delete relation only");
                 check(!active(button(dialog[0], "ban-" + to.getUniqueId())), "deleted relation displayed as inactive");
@@ -177,6 +183,7 @@ public final class RestrictionToggleTest {
                 button(dialog[0], "ban-" + to.getUniqueId()).doClick();
                 check(!restriction.isDeleted(), "referenced relation protected");
                 data.removePrimitive(parent);
+                restriction.put("except", "bus");
                 JButton uturn = button(dialog[0], "add-u-turn");
                 check(!active(uturn), "u-turn initially inactive");
                 check(!hasColor(uturn.getIcon()), "inactive u-turn is grayscale");

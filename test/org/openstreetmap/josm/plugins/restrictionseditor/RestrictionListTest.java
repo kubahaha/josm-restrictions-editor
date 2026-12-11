@@ -68,6 +68,26 @@ public final class RestrictionListTest {
         return null;
     }
 
+    private static void selectRestriction(String value) {
+        Timer timer = new Timer(100, null);
+        timer.addActionListener(event -> {
+            for (Window window : Window.getWindows()) {
+                if (!(window instanceof javax.swing.JDialog) || !window.isShowing()) continue;
+                JOptionPane pane = findOptionPane((Container) window);
+                if (pane == null || pane.getSelectionValues() == null) continue;
+                for (Object choice : pane.getSelectionValues()) {
+                    if (choice.toString().contains(value)) {
+                        pane.setInputValue(choice);
+                        pane.setValue(JOptionPane.OK_OPTION);
+                        timer.stop();
+                        return;
+                    }
+                }
+            }
+        });
+        timer.start();
+    }
+
     private static TagEditorPanel findTagEditor(Container container) {
         for (Component component : container.getComponents()) {
             if (component instanceof TagEditorPanel) return (TagEditorPanel) component;
@@ -131,9 +151,10 @@ public final class RestrictionListTest {
                 ((JButton) find(dialog, "from-" + from.getUniqueId())).doClick();
                 JButton ban = (JButton) find(dialog, "ban-" + to.getUniqueId());
                 check(Boolean.TRUE.equals(ban.getClientProperty("restriction-active")), "existing relation shown");
-                ((javax.swing.JMenuItem) ban.getComponentPopupMenu().getComponent(0)).doClick();
+                ban.doClick();
                 RelationDialogManager manager = RelationDialogManager.getRelationDialogManager();
-                check(manager.isOpenInEditor(layer, restriction), "opens JOSM relation editor");
+                check(!restriction.isDeleted() && manager.isOpenInEditor(layer, restriction),
+                    "clicking an exception opens JOSM relation editor without deleting it");
                 RelationEditor editor = manager.getEditorForRelation(layer, restriction);
                 check(editor.isShowing(), "relation editor is accessible");
                 TagEditorPanel tags = findTagEditor(editor);
@@ -151,6 +172,7 @@ public final class RestrictionListTest {
                 ban = (JButton) find(dialog, "ban-" + to.getUniqueId());
                 check(Boolean.TRUE.equals(ban.getClientProperty("restriction-active")), "edited relation remains visible");
                 check(restriction.hasTag("except", "bus"), "editing preserves other tags");
+                restriction.remove("except");
                 ban.doClick();
                 check(restriction.isDeleted(), "delete relation");
                 check(!from.isDeleted() && !to.isDeleted(), "delete preserves roads");
@@ -167,12 +189,15 @@ public final class RestrictionListTest {
                 answerDialog(JOptionPane.OK_OPTION);
                 ((JButton) find(dialog, "ban-" + to.getUniqueId())).doClick();
                 check(!restriction.isDeleted() && parent.getMembersCount() == 1, "referenced relation is protected");
+                restriction.put("except", "bus");
             } finally {
                 dialog.dispose();
             }
         });
         RestrictionDialog[] externalDialog = new RestrictionDialog[1];
         Relation extra = RestrictionModel.create(via, from, to, "only_straight_on");
+        Relation exceptionUturn = RestrictionModel.create(via, from, from, "no_u_turn");
+        exceptionUturn.put("except", "bus");
         Relation other = new Relation();
         other.put("type", "restriction");
         other.addMember(new RelationMember("from", via));
@@ -181,11 +206,27 @@ public final class RestrictionListTest {
             externalDialog[0].setVisible(true);
             ((JButton) find(externalDialog[0], "from-" + from.getUniqueId())).doClick();
             data.addPrimitive(extra);
+            data.addPrimitive(exceptionUturn);
             data.addPrimitive(other);
         });
         SwingUtilities.invokeAndWait(() -> {
             JButton ban = (JButton) find(externalDialog[0], "ban-" + to.getUniqueId());
             check(ban.getComponentPopupMenu().getComponentCount() == 2, "external addition and via role filtering");
+                RelationDialogManager manager = RelationDialogManager.getRelationDialogManager();
+                selectRestriction("except=bus");
+                ban.doClick();
+                check(!restriction.isDeleted() && manager.isOpenInEditor(layer, restriction),
+                    "selecting an exception among several relations opens the editor");
+                manager.getEditorForRelation(layer, restriction).dispose();
+                selectRestriction("only_straight_on");
+                ban.doClick();
+                check(extra.isDeleted() && !restriction.isDeleted(), "selecting a plain relation still deletes it");
+                UndoRedoHandler.getInstance().undo();
+                check(!extra.isDeleted(), "deletion of plain relation can be undone");
+                ((JButton) find(externalDialog[0], "add-u-turn")).doClick();
+                check(!exceptionUturn.isDeleted() && manager.isOpenInEditor(layer, exceptionUturn),
+                    "u-turn exception opens the editor without deletion");
+                manager.getEditorForRelation(layer, exceptionUturn).dispose();
             extra.put("type", "route");
         });
         SwingUtilities.invokeAndWait(() -> {
