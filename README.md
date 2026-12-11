@@ -14,6 +14,8 @@ Schemat pokazuje kierunki pierwszych odcinków dróg wychodzących z węzła. Pr
 
 Rodzaj nowego zakazu skrętu jest wyznaczany z geometrii pierwszych odcinków. Aby zmienić propozycję, kliknij nieaktywny znak prawym przyciskiem i wybierz właściwy rodzaj; następnie kliknij znak, aby dodać ograniczenie. Sam wybór rodzaju nie zmienia danych. Istniejące nakazy są oznaczone własnymi znakami. Kliknięcie prawym przyciskiem aktywnego znaku pozwala otworzyć standardowy edytor relacji JOSM. Przy kilku ograniczeniach dla jednego przejazdu przed usunięciem należy wybrać relację. Warunki i inne tagi są widoczne w podpowiedzi.
 
+Wykrzyknik przy znaku oznacza, że co najmniej jedna przypisana relacja ma niepusty tag `except`, na przykład wyjątek dla autobusów. Szczegóły są widoczne w podpowiedzi oraz w edytorze relacji dostępnym pod prawym przyciskiem myszy. Wtyczka nie interpretuje tych wyjątków ani nie edytuje ich samodzielnie.
+
 Relacje, których nie można jednoznacznie przypisać do ramion, są oznaczone znakiem zapytania; kliknięcie otwiera edytor relacji zamiast usuwać dane. Usuwanie relacji będącej członkiem innej relacji jest zablokowane.
 
 ![](./demo.gif)

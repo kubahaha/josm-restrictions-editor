@@ -228,7 +228,12 @@ final class RestrictionDialog extends JDialog {
         List<Relation> related = RestrictionModel.relatedRestrictions(via, from, target);
         boolean ambiguous = related.size() != matches.size();
         boolean active = !related.isEmpty();
+        boolean hasException = related.stream().anyMatch(relation -> {
+            String exceptions = relation.get("except");
+            return exceptions != null && !exceptions.trim().isEmpty();
+        });
         button.putClientProperty("restriction-active", active);
+        button.putClientProperty("restriction-exception", hasException);
         String displayType = active ? related.get(0).get("restriction") : type;
         String description = (ambiguous ? tr("Edit") : active ? tr("Delete restriction") : tr("Add restriction")) + ": " + destination;
         button.setIcon(null);
@@ -242,6 +247,11 @@ final class RestrictionDialog extends JDialog {
             }
         }
         if (button.getIcon() == null) button.setText("?");
+        if (hasException) {
+            button.setText(button.getText() + "!");
+            button.setIconTextGap(0);
+            description += " - " + tr("Exception present. Right-click to edit the relation.");
+        }
         button.setForeground(active ? new Color(169, 40, 30) : Color.DARK_GRAY);
         if (active) {
             for (Relation relation : related) description += " | " + restrictionName(relation);

@@ -1,7 +1,7 @@
 Manifest-Version: 1.0
 Plugin-Class: org.openstreetmap.josm.plugins.restrictionseditor.RestrictionsEditorPlugin
 Plugin-Mainversion: 19613
-Plugin-Version: 1.1.0
+Plugin-Version: 1.2.0
 Plugin-Canloadatruntime: true
 Plugin-Minimum-Java-Version: 11
 Plugin-Description: Editor for turn restrictions at junctions
@@ -9,4 +9,4 @@ pl_Plugin-Description: Edytor ograniczeń skrętu na skrzyżowaniach
 Author: kubahahaha <https://osm.org/user/kubahahaha>
 Plugin-Link: https://github.com/kubahaha/josm-restrictions-editor
 License: WTFPL-2.0
-Plugin-Icon: presets/vehicle/restriction/turn_restrictions/no_u_turn.svg
+Plugin-Icon: images/presets/vehicle/restriction/turn_restrictions/no_u_turn.svg

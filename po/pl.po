@@ -13,6 +13,9 @@ msgstr "Dodaj ograniczenie"
 msgid "Edit"
 msgstr "Edytuj"
 
+msgid "Exception present. Right-click to edit the relation."
+msgstr "Ograniczenie ma wyjątek. Kliknij prawym przyciskiem, aby edytować relację."
+
 msgid "Delete"
 msgstr "Usuń"
 

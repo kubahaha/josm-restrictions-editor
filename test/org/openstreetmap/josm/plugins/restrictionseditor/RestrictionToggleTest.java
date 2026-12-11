@@ -148,6 +148,9 @@ public final class RestrictionToggleTest {
                 JButton ban = button(dialog[0], "ban-" + to.getUniqueId());
                 ban.getParent().doLayout();
                 check(active(ban) && ban.getToolTipText().contains("bus"), "existing relation and tags visible");
+                check(Boolean.TRUE.equals(ban.getClientProperty("restriction-exception")) && "!".equals(ban.getText())
+                    && ban.getToolTipText().contains(I18n.tr("Exception present. Right-click to edit the relation.")),
+                    "exception has a visible marker and editor hint");
                 check(ban.getWidth() == 44 && ban.getHeight() == 44 && ban.getIcon().getIconWidth() >= 24,
                     "restriction button and icon are large enough");
                 check(!ban.getBounds().intersects(button(dialog[0], "from-" + to.getUniqueId()).getBounds())
@@ -160,6 +163,8 @@ public final class RestrictionToggleTest {
                 check(!active(button(dialog[0], "ban-" + to.getUniqueId())), "deleted relation displayed as inactive");
                 JButton inactiveBan = button(dialog[0], "ban-" + to.getUniqueId());
                 check(!hasColor(inactiveBan.getIcon()), "inactive restriction icon is grayscale");
+                check(!Boolean.TRUE.equals(inactiveBan.getClientProperty("restriction-exception"))
+                    && "".equals(inactiveBan.getText()), "inactive restriction has no exception marker");
                 UndoRedoHandler.getInstance().undo();
                 check(!restriction.isDeleted() && active(button(dialog[0], "ban-" + to.getUniqueId())), "undo deletion");
                 UndoRedoHandler.getInstance().redo();
@@ -185,11 +190,23 @@ public final class RestrictionToggleTest {
             SwingUtilities.invokeAndWait(() -> {
                 JButton ban = button(dialog[0], "ban-" + to.getUniqueId());
                 check(active(ban) && ban.getToolTipText().contains("only_right_turn"), "external tag changes update button");
+                restriction.remove("except");
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                JButton ban = button(dialog[0], "ban-" + to.getUniqueId());
+                check(!Boolean.TRUE.equals(ban.getClientProperty("restriction-exception")) && "".equals(ban.getText()),
+                        "removing the exception updates the marker");
+                restriction.put("except", "bus");
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                JButton ban = button(dialog[0], "ban-" + to.getUniqueId());
+                check(Boolean.TRUE.equals(ban.getClientProperty("restriction-exception")) && "!".equals(ban.getText()),
+                        "adding the exception updates the marker");
                 restriction.addMember(new RelationMember("to", from));
             });
             SwingUtilities.invokeAndWait(() -> {
                 JButton ban = button(dialog[0], "ban-" + to.getUniqueId());
-                check(active(ban) && "?".equals(ban.getText()) && ban.getComponentPopupMenu() != null,
+                check(active(ban) && "?!".equals(ban.getText()) && ban.getComponentPopupMenu() != null,
                         "ambiguous restriction directs to editor");
                 restriction.removeMember(restriction.getMembersCount() - 1);
                 restriction.remove("restriction");
@@ -197,7 +214,7 @@ public final class RestrictionToggleTest {
             });
             SwingUtilities.invokeAndWait(() -> {
                 JButton ban = button(dialog[0], "ban-" + to.getUniqueId());
-                check(active(ban) && "?".equals(ban.getText()) && ban.getToolTipText().contains("Mo-Fr"),
+                check(active(ban) && "?!".equals(ban.getText()) && ban.getToolTipText().contains("Mo-Fr"),
                         "conditional restriction is visible");
                 Relation second = RestrictionModel.create(via, from, to, "no_right_turn");
                 data.addPrimitive(second);
@@ -205,6 +222,8 @@ public final class RestrictionToggleTest {
                 SwingUtilities.invokeAndWait(() -> {
                 JButton ban = button(dialog[0], "ban-" + to.getUniqueId());
                 check(ban.getComponentPopupMenu().getComponentCount() == 2, "both relations can be edited");
+                check(Boolean.TRUE.equals(ban.getClientProperty("restriction-exception")),
+                    "exception remains visible among multiple relations");
                 selectRestriction("no_right_turn");
                 ban.doClick();
                 check(!restriction.isDeleted() && data.getRelations().stream()
@@ -213,6 +232,15 @@ public final class RestrictionToggleTest {
                 UndoRedoHandler.getInstance().undo();
                 check(button(dialog[0], "ban-" + to.getUniqueId()).getComponentPopupMenu().getComponentCount() == 2,
                     "undo restores both relations");
+                Relation exceptionUturn = RestrictionModel.create(via, from, from, "no_u_turn");
+                exceptionUturn.put("except", "bus");
+                data.addPrimitive(exceptionUturn);
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                JButton uturn = button(dialog[0], "add-u-turn");
+                check(Boolean.TRUE.equals(uturn.getClientProperty("restriction-exception"))
+                        && "!".equals(uturn.getText()) && uturn.getToolTipText().contains("bus"),
+                        "u-turn exception has a marker and details");
                 from.put("oneway", "-1");
             });
             SwingUtilities.invokeAndWait(() -> {
