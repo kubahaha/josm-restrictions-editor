@@ -1,55 +1,55 @@
-# Edytor ograniczeń skrętu dla JOSM
+# Turn Restriction Editor for JOSM
 
-Wtyczka do tworzenia relacji zakazów i nakazów skrętu oraz zakazu zawracania dla pojedynczego węzła skrzyżowania. Wymaga JOSM 19613 lub nowszego i Javy 11 lub nowszej.
+A plugin for creating turn prohibition and mandatory turn relations, as well as no U-turn restrictions, at a single junction node. Requires JOSM 19613 or later and Java 11 or later.
 
-## Instalacja i użycie
+## Installation and Use
 
-1. Skopiuj plik JAR do katalogu wtyczek JOSM, zwykle `~/.local/share/JOSM/plugins/`.
-2. W otwartym JOSM przejdź do **Ustawienia → Wtyczki**, znajdź `restrictionseditor`, zaznacz wtyczkę i zatwierdź ustawienia. Wtyczka zostanie wczytana bez restartu.
-3. Pobierz dane skrzyżowania i zaznacz dokładnie jeden wspólny węzeł dróg.
-4. Wybierz **Narzędzia → Edytor ograniczeń skrętu**. Akcję można także dodać do paska narzędzi przez jego ustawienia. Jest dostępna po zaznaczeniu pojedynczego węzła łączącego co najmniej dwie drogi na edytowalnej warstwie.
-5. Wybierz drogę wjazdową numerowanym przyciskiem na schemacie. Kliknij znak zakazu przy wybranej drodze wyjazdowej albo przycisk zakazu zawracania obok środka skrzyżowania. W razie potrzeby wybrane drogi zostaną podzielone w węźle przy użyciu mechanizmu JOSM. Podział i dodanie relacji można cofnąć razem w JOSM.
+1. Copy the JAR file to the JOSM plugins directory, usually `~/.local/share/JOSM/plugins/`.
+2. In JOSM, go to **Preferences → Plugins**, find `restrictionseditor`, select the plugin, and confirm the settings. The plugin will load without restarting JOSM.
+3. Download the junction data and select exactly one shared node connecting the roads.
+4. Choose **Tools → Turn restriction editor**. The action can also be added to the toolbar through its settings. It is available when a single node connecting at least two ways on an editable layer is selected.
+5. Select an incoming road using a numbered button on the diagram. Click the prohibition sign next to the desired outgoing road or the no U-turn button near the center of the junction. If necessary, the selected ways will be split at the node using JOSM's splitting mechanism. The split and the addition of the relation can be undone together in JOSM.
 
-Schemat pokazuje kierunki pierwszych odcinków dróg wychodzących z węzła. Przyciski uwzględniają kierunek ruchu; po najechaniu pojawia się nazwa drogi. Wybrany wjazd jest podświetlony na niebiesko, a jego identyfikator prowadzi do strony drogi w OpenStreetMap, jeśli droga została już wysłana. Po wyborze wjazdu istniejące ograniczenia są pokazane kolorowymi znakami, a możliwe nowe ograniczenia czarno-białymi. Kliknięcie istniejącego ograniczenia usuwa relację bez dodatkowego potwierdzenia; można to cofnąć w JOSM. Przycisk zawracania pojawia się po wybraniu wjazdu i jest dostępny, gdy wybranym ramieniem można również wyjechać.
+The diagram shows the directions of the first road segments extending from the node. The buttons account for traffic direction; hovering over one shows the road name. The selected incoming road is highlighted in blue, and its identifier links to the way's OpenStreetMap page if the way has already been uploaded. After an incoming road is selected, existing restrictions are shown as colored signs and possible new restrictions as black-and-white signs. Clicking an existing restriction deletes the relation without further confirmation; this can be undone in JOSM. The U-turn button appears after selecting an incoming road and is available when the selected road arm can also be used to leave the junction.
 
-Rodzaj nowego zakazu skrętu jest wyznaczany z geometrii pierwszych odcinków. Aby zmienić propozycję, kliknij nieaktywny znak prawym przyciskiem i wybierz właściwy rodzaj; następnie kliknij znak, aby dodać ograniczenie. Sam wybór rodzaju nie zmienia danych. Istniejące nakazy są oznaczone własnymi znakami. Kliknięcie prawym przyciskiem aktywnego znaku pozwala otworzyć standardowy edytor relacji JOSM. Przy kilku ograniczeniach dla jednego przejazdu przed usunięciem należy wybrać relację. Warunki i inne tagi są widoczne w podpowiedzi.
+The type of a new turn prohibition is determined from the geometry of the first road segments. To change the suggestion, right-click an inactive sign and select the desired type, then click the sign to add the restriction. Selecting a type alone does not change the data. Existing mandatory turns have their own signs. Right-clicking an active sign lets you open the standard JOSM relation editor. When there are multiple restrictions for one movement, you must choose a relation before deleting it. Conditions and other tags are visible in the tooltip.
 
-Wykrzyknik przy znaku oznacza, że co najmniej jedna przypisana relacja ma niepusty tag `except`, na przykład wyjątek dla autobusów. Szczegóły są widoczne w podpowiedzi oraz w edytorze relacji dostępnym pod prawym przyciskiem myszy. Wtyczka nie interpretuje tych wyjątków ani nie edytuje ich samodzielnie.
+An exclamation mark next to a sign means that at least one associated relation has a non-empty `except` tag, such as an exception for buses. Details are visible in the tooltip and in the relation editor available from the right-click menu. The plugin does not interpret or directly edit these exceptions.
 
-Relacje, których nie można jednoznacznie przypisać do ramion, są oznaczone znakiem zapytania; kliknięcie otwiera edytor relacji zamiast usuwać dane. Usuwanie relacji będącej członkiem innej relacji jest zablokowane.
+Relations that cannot be unambiguously assigned to road arms are marked with a question mark; clicking opens the relation editor instead of deleting data. Deletion of a relation that is a member of another relation is blocked.
 
 ![](./demo.gif)
 
-Jeśli starsza wersja wtyczki jest już załadowana, samo zastąpienie jej pliku JAR nie podmieni kodu w działającym JOSM. Aby użyć nowej wersji, uruchom JOSM ponownie.
+If an older version of the plugin is already loaded, replacing its JAR file alone will not replace the code in the running JOSM instance. Restart JOSM to use the new version.
 
-## Budowanie i testy
+## Building and Testing
 
-Potrzebne jest JDK z poleceniami `javac` i `jar` oraz plik JOSM. Domyślna ścieżka to `/usr/share/josm/josm.jar`; dla innej instalacji ustaw zmienną `JOSM_JAR`.
+A JDK with the `javac` and `jar` commands and a JOSM JAR file are required. The default path is `/usr/share/josm/josm.jar`; for a different installation, set the `JOSM_JAR` environment variable.
 
 ```sh
 sh build.sh
 sh test.sh
 ```
 
-Wynikiem jest `dist/restrictionseditor.jar`.
+The output is `dist/restrictionseditor.jar`.
 
-## Tłumaczenia
+## Translations
 
-Wtyczka używa języka ustawionego w JOSM. Dostępne są polski i angielski; brakujące tłumaczenia są wyświetlane po angielsku, a część wspólnych napisów może być tłumaczona przez sam JOSM. Po zmianie języka uruchom JOSM ponownie.
+The plugin uses the language configured in JOSM. Polish and English are available; missing translations are displayed in English, and some common strings may be translated by JOSM itself. Restart JOSM after changing the language.
 
-Polskie tłumaczenia znajdują się w `po/pl.po`. Po ich zmianie należy ponownie wygenerować oba pliki w `resources/data` oficjalnym skryptem [i18n.pl](https://josm.openstreetmap.de/browser/osm/applications/editors/josm/i18n/i18n.pl) JOSM. Skrypt wymaga Perla i modułu `Term::ReadKey`:
+Polish translations are in `po/pl.po`. After changing them, regenerate both files in `resources/data` using the official JOSM [i18n.pl](https://josm.openstreetmap.de/browser/osm/applications/editors/josm/i18n/i18n.pl) script. The script requires Perl and the `Term::ReadKey` module:
 
 ```sh
-perl /ścieżka/do/i18n.pl --basedir=resources/data po/*.po
+perl /path/to/i18n.pl --basedir=resources/data po/*.po
 sh test.sh
 ```
 
-Pliki `en.lang` i `pl.lang` muszą być generowane razem. Gotowe zasoby są dołączone do projektu, więc zwykłe budowanie nie wymaga Perla ani dostępu do internetu. Aby dodać kolejny język, utwórz odpowiedni plik `.po` i wygeneruj wszystkie pliki `.lang` ponownie.
+The `en.lang` and `pl.lang` files must be generated together. The generated resources are included in the project, so a normal build does not require Perl or internet access. To add another language, create the corresponding `.po` file and regenerate all `.lang` files.
 
-## Ograniczenia
+## Limitations
 
-- Nowe ograniczenia mają jeden węzeł `via`. Nie są obsługiwane drogi zamknięte ani drogi przechodzące przez ten sam węzeł wielokrotnie. Gdy nie można bezpiecznie określić zmian istniejących relacji, podział jest przerywany; może być konieczne pobranie danych lub ręczne poprawienie relacji.
-- Kierunek `oneway` jest uwzględniany, ale inne ograniczenia dostępu, warunki czasowe i wyjątki dla pojazdów nie są interpretowane.
-- Rodzaj manewru jest szacowany na podstawie geometrii przy węźle i może wymagać poprawienia, zwłaszcza na nietypowych skrzyżowaniach. Sprawdź zgodność z oznakowaniem i istniejącymi relacjami, zwłaszcza gdy nie wszystkie dane zostały pobrane.
-- Schemat pokazuje pobrane ograniczenia z wybranym węzłem `via` i rozpoznawalnymi drogami `from` i `to`, nie ograniczenia z drogą `via`. Wyświetlenie nakazu przy dozwolonym wyjeździe nie oznacza osobnych zakazów przy pozostałych wyjazdach.
-- Przed wysłaniem zmian uruchom walidator JOSM i sprawdź relację.
+- New restrictions have a single `via` node. Closed ways and ways that pass through the same node multiple times are not supported. When changes to existing relations cannot be determined safely, splitting is aborted; you may need to download data or correct the relations manually.
+- The `oneway` direction is taken into account, but other access restrictions, time conditions, and vehicle exceptions are not interpreted.
+- The maneuver type is estimated from the geometry near the node and may need to be corrected, especially at unusual junctions. Check it against road signs and existing relations, particularly when not all data has been downloaded.
+- The diagram shows downloaded restrictions with the selected `via` node and recognizable `from` and `to` ways, not restrictions with a `via` way. Displaying a mandatory turn at the permitted exit does not imply that separate prohibitions exist at the other exits.
+- Before uploading changes, run the JOSM validator and check the relation.
